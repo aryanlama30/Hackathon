@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BentoFlow — Demand Prediction &amp; Waste Analytics</title>
+  <meta name="description" content="Supermarket Bento Demand Prediction System — reduce waste, optimize production." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Overlay for mobile sidebar -->
+  <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-mark">
+          <i data-lucide="sprout"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">BentoFlow</span>
+          <span class="brand-sub">Demand Intelligence</span>
+        </div>
+      </div>
+      <button id="sidebarClose" class="icon-btn sidebar-close" aria-label="Close navigation">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <nav class="nav-section">
+      <p class="nav-label">Operations</p>
+      <ul class="nav-list" role="list">
+        <li><button class="nav-item is-active" data-view="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button></li>
+        <li><button class="nav-item" data-view="bentos"><i data-lucide="package"></i><span>Bento Management</span></button></li>
+        <li><button class="nav-item" data-view="sales"><i data-lucide="receipt"></i><span>Sales Management</span></button></li>
+        <li><button class="nav-item" data-view="interactions"><i data-lucide="users"></i><span>Customer Interactions</span></button></li>
+        <li><button class="nav-item" data-view="predictions"><i data-lucide="trending-up"></i><span>Demand Predictions</span></button></li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="demo-toggle-wrap">
+        <div class="demo-toggle-head">
+          <span class="demo-toggle-label"><i data-lucide="flask-conical"></i> Demo Mode</span>
+          <label class="switch" aria-label="Toggle demo mode">
+            <input id="demoModeToggle" type="checkbox" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <p class="demo-toggle-hint">Use sample data when backend endpoints are unavailable. Real API data is never silently replaced.</p>
+      </div>
+      <div class="sidebar-meta">
+        <div class="api-status" id="apiStatus" role="status" aria-live="polite">
+          <span class="api-dot" id="apiDot"></span>
+          <span id="apiStatusText">Checking backend…</span>
+        </div>
+        <p class="sidebar-version">v1.0 · Spring Boot API · localhost:8080</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-wrap">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="sidebarToggle" class="icon-btn topbar-toggle" aria-label="Open navigation">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="topbar-title-group">
+          <h1 id="pageTitle" class="page-title">Dashboard</h1>
+          <p id="pageSubtitle" class="page-subtitle">Today’s performance at a glance — waste, demand and tomorrow’s forecast.</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="date-chip" id="currentDateChip">
+          <i data-lucide="calendar"></i>
+          <span id="currentDateText">—</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost btn-sm" id="refreshAllBtn"><i data-lucide="refresh-cw"></i> Refresh</button>
+          <div class="notification-bell" title="System status">
+            <i data-lucide="bell"></i>
+            <span class="bell-dot"></span>
+          </div>
+          <div class="avatar">BF</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <main class="content">
+
+      <!-- ==================== DASHBOARD ==================== -->
+      <section id="view-dashboard" class="view is-visible" aria-labelledby="pageTitle">
+        <!-- Stat Cards -->
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon mint"><i data-lucide="shopping-bag"></i></span>
+              <span class="stat-badge positive" id="dashSoldBadge"><i data-lucide="arrow-up-right"></i> today</span>
+            </div>
+            <p class="stat-label">Total Bentos Sold Today</p>
+            <p class="stat-value" id="statSold">—</p>
+            <p class="stat-meta" id="statSoldMeta">Waiting for sales data</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon amber"><i data-lucide="trash-2"></i></span>
+              <span class="stat-badge neutral" id="dashWasteBadge">today</span>
+            </div>
+            <p class="stat-label">Total Bentos Wasted Today</p>
+            <p class="stat-value" id="statWasted">—</p>
+            <p class="stat-meta" id="statWastedMeta">Waiting for sales data</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon coral"><i data-lucide="percent"></i></span>
+              <span class="stat-badge" id="dashWastePctBadge">waste rate</span>
+            </div>
+            <p class="stat-label">Food Waste Percentage</p>
+            <p class="stat-value" id="statWastePct">—</p>
+            <p class="stat-meta" id="statWastePctMeta">( wasted ÷ produced ) × 100</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon teal"><i data-lucide="layers"></i></span>
+              <span class="stat-badge neutral" id="dashActiveBadge">catalog</span>
+            </div>
+            <p class="stat-label">Active Bento Types</p>
+            <p class="stat-value" id="statActiveTypes">—</p>
+            <p class="stat-meta" id="statActiveTypesMeta">From Bento Management</p>
+          </article>
+
+          <article class="stat-card highlight">
+            <div class="stat-head">
+              <span class="stat-icon dark"><i data-lucide="sparkles"></i></span>
+              <span class="stat-badge positive" id="dashPredictedBadge">tomorrow</span>
+            </div>
+            <p class="stat-label">Tomorrow’s Predicted Demand</p>
+            <p class="stat-value" id="statPredicted">—</p>
+            <p class="stat-meta" id="statPredictedMeta">Run a prediction to populate</p>
+          </article>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-grid">
+          <article class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Sales Trend — Last 7 Days</h3>
+                <p class="card-desc">Daily quantities sold, aggregated from sales records.</p>
+              </div>
+              <span class="card-kicker"><i data-lucide="bar-chart-3"></i> units sold</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="salesTrendChart"></canvas>
+              <div id="salesTrendEmpty" class="chart-empty hidden">
+                <i data-lucide="bar-chart-3"></i>
+                <p>No sales data for the last 7 days.</p>
+                <span>Add sales records to see the trend.</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Food Waste Trend — Last 7 Days</h3>
+                <p class="card-desc">Daily quantities wasted — lower is greener.</p>
+              </div>
+              <span class="card-kicker waste"><i data-lucide="leaf"></i> units wasted</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="wasteTrendChart"></canvas>
+              <div id="wasteTrendEmpty" class="chart-empty hidden">
+                <i data-lucide="leaf"></i>
+                <p>No waste data for the last 7 days.</p>
+                <span>Waste tracking starts with sales entries.</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <article class="card chart-card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Predicted Demand by Bento Type</h3>
+              <p class="card-desc">Uses the latest prediction response. Demo data shown when backend is unavailable and demo mode is on.</p>
+            </div>
+            <span class="card-kicker"><i data-lucide="trending-up"></i> forecast</span>
+          </div>
+          <div class="chart-wrap chart-wrap--lg">
+            <canvas id="predictedDemandChart"></canvas>
+            <div id="predictedDemandEmpty" class="chart-empty hidden">
+              <i data-lucide="sparkles"></i>
+              <p>No prediction available yet.</p>
+              <span>Go to Demand Predictions → “Predict Tomorrow’s Demand”.</span>
+            </div>
+          </div>
+        </article>
+
+        <div class="callout">
+          <i data-lucide="info"></i>
+          <div>
+            <strong>Data provenance</strong>
+            <p>Sold / wasted / waste % are computed from <code>/api/sales</code>. Active types from <code>/api/bentos</code>. Tomorrow’s demand from <code>/api/predictions/latest</code>. Missing endpoints show an empty or unavailable state — nothing is fabricated.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== BENTOS ==================== -->
+      <section id="view-bentos" class="view" aria-label="Bento Management">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <div class="search-wrap">
+              <i data-lucide="search"></i>
+              <input id="bentoSearch" type="search" placeholder="Search by name or description…" autocomplete="off" />
+            </div>
+            <div class="select-wrap">
+              <i data-lucide="filter"></i>
+              <select id="bentoCategoryFilter" aria-label="Filter by category">
+                <option value="">All categories</option>
+              </select>
+            </div>
+            <div class="select-wrap">
+              <i data-lucide="toggle-left"></i>
+              <select id="bentoStatusFilter" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="active">Active only</option>
+                <option value="inactive">Inactive only</option>
+              </select>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button id="addBentoBtn" class="btn btn-primary"><i data-lucide="plus"></i> Add Bento</button>
+          </div>
+        </div>
+
+        <div id="bentoLoading" class="loading-row hidden"><span class="spinner"></span> Loading bentos…</div>
+        <div id="bentoError" class="alert alert-error hidden"></div>
+        <div id="bentoEmpty" class="empty-state hidden">
+          <div class="empty-illust"><i data-lucide="package-open"></i></div>
+          <h3>No bentos found</h3>
+          <p>Try adjusting your search or add a new bento to get started.</p>
+          <button class="btn btn-primary btn-sm" id="bentoEmptyCta"><i data-lucide="plus"></i> Add Bento</button>
+        </div>
+
+        <div class="table-wrap card">
+          <div class="table-scroll">
+            <table class="data-table" id="bentoTable">
+              <thead>
+                <tr>
+                  <th>Bento</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Status</th>
+                  <th class="th-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bentoTableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <span id="bentoCount">0 bentos</span>
+            <span class="table-hint">Prices in Japanese yen (¥)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SALES ==================== -->
+      <section id="view-sales" class="view" aria-label="Sales Management">
+        <div class="two-col">
+          <article class="card form-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Record a Sale</h3>
+                <p class="card-desc">Sold + wasted must not exceed produced. All quantities are whole units.</p>
+              </div>
+              <span class="badge-live">POST /api/sales</span>
+            </div>
+            <form id="salesForm" novalidate>
+              <div class="form-grid">
+                <label class="field">
+                  <span class="field-label">Bento type <em>*</em></span>
+                  <select id="saleBentoId" required>
+                    <option value="">Select a bento</option>
+                  </select>
+                  <span class="field-error" id="saleBentoIdError"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">Date <em>*</em></span>
+                  <input id="saleDate" type="date" required />
+                  <span class="field-error" id="saleDateError"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">Quantity produced <em>*</em></span>
+                  <input id="saleProduced" type="number" min="0" step="1" placeholder="e.g. 50" required />
+                  <span class="field-error" id="saleProducedError"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">Quantity sold <em>*</em></span>
+                  <input id="saleSold" type="number" min="0" step="1" placeholder="e.g. 42" required />
+                  <span class="field-error" id="saleSoldError"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">Quantity wasted <em>*</em></span>
+                  <input id="saleWasted" type="number" min="0" step="1" placeholder="e.g. 8" required />
+                  <span class="field-error" id="saleWastedError"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">Discount applied (%)</span>
+                  <input id="saleDiscount" type="number" min="0" max="100" step="1" placeholder="0–100" value="0" />
+                  <span class="field-error" id="saleDiscountError"></span>
+                </label>
+              </div>
+              <div id="saleCrossError" class="alert alert-error hidden"></div>
+              <div class="form-actions">
+                <button type="submit" id="saleSubmitBtn" class="btn btn-primary"><i data-lucide="save"></i> Save Sale Record</button>
+                <button type="reset" class="btn btn-ghost">Clear</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Quick Insights</h3>
+                <p class="card-desc">Computed from loaded sales records.</p>
+              </div>
+            </div>
+            <div class="insights-grid">
+              <div class="insight"><span class="insight-label">Today sold</span><span class="insight-value" id="saleInsightSold">—</span></div>
+              <div class="insight"><span class="insight-label">Today waste %</span><span class="insight-value" id="saleInsightWastePct">—</span></div>
+              <div class="insight"><span class="insight-label">Records loaded</span><span class="insight-value" id="saleInsightCount">—</span></div>
+            </div>
+            <div class="sales-filter-row">
+              <label class="field field-inline">
+                <span class="field-label">Filter by date</span>
+                <input id="salesDateFilter" type="date" />
+              </label>
+              <button id="salesFilterBtn" class="btn btn-ghost btn-sm"><i data-lucide="filter"></i> Apply</button>
+              <button id="salesClearFilterBtn" class="btn btn-ghost btn-sm">Clear</button>
+            </div>
+          </article>
+        </div>
+
+        <div id="salesLoading" class="loading-row hidden"><span class="spinner"></span> Loading sales…</div>
+        <div id="salesError" class="alert alert-error hidden"></div>
+        <div id="salesEmpty" class="empty-state hidden">
+          <div class="empty-illust"><i data-lucide="receipt"></i></div>
+          <h3>No sales records yet</h3>
+          <p>Use the form above to record your first sale. In demo mode, sample data is shown instead.</p>
+        </div>
+
+        <div class="table-wrap card">
+          <div class="table-scroll">
+            <table class="data-table" id="salesTable">
+              <thead>
+                <tr>
+                  <th>Bento</th>
+                  <th>Date</th>
+                  <th>Produced</th>
+                  <th>Sold</th>
+                  <th>Wasted</th>
+                  <th>Discount</th>
+                  <th>Waste %</th>
+                </tr>
+              </thead>
+              <tbody id="salesTableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <span id="salesCount">0 records</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== INTERACTIONS ==================== -->
+      <section id="view-interactions" class="view" aria-label="Customer Interactions">
+        <div class="two-col">
+          <article class="card form-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Record Customer Interaction</h3>
+                <p class="card-desc">Manual / simulated inputs: pickups, returns, relocations. Camera integration is out of scope for this module.</p>
+              </div>
+              <span class="badge-live">POST /api/interactions</span>
+            </div>
+            <form id="interactionForm" novalidate>
+              <div class="form-grid">
+                <label class="field">
+                  <span class="field-label">Bento type <em>*</em></span>
+                  <select id="interactionBentoId" required>
+                    <option value="">Select a bento</option>
+                  </select>
+                  <span class="field-error" id="interactionBentoIdError"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">Date <em>*</em></span>
+                  <input id="interactionDate" type="date" required />
+                  <span class="field-error" id="interactionDateError"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">Pickups <em>*</em></span>
+                  <input id="interactionPickups" type="number" min="0" step="1" placeholder="e.g. 20" required />
+                  <span class="field-error" id="interactionPickupsError"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">Returns <em>*</em></span>
+                  <input id="interactionReturns" type="number" min="0" step="1" placeholder="e.g. 5" required />
+                  <span class="field-error" id="interactionReturnsError"></span>
+                </label>
+                <label class="field field-span-2">
+                  <span class="field-label">Relocations <em>*</em></span>
+                  <input id="interactionRelocations" type="number" min="0" step="1" placeholder="e.g. 3" required />
+                  <span class="field-error" id="interactionRelocationsError"></span>
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" id="interactionSubmitBtn" class="btn btn-primary"><i data-lucide="save"></i> Save Interaction</button>
+                <button type="reset" class="btn btn-ghost">Clear</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card info-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">How this data is used</h3>
+                <p class="card-desc">These behavioural signals feed the demand model on the backend.</p>
+              </div>
+            </div>
+            <ul class="info-list">
+              <li><i data-lucide="hand"></i><div><strong>Pickups</strong> — customer picked up the bento to inspect it.</div></li>
+              <li><i data-lucide="undo-2"></i><div><strong>Returns</strong> — put back on shelf after picking up.</div></li>
+              <li><i data-lucide="move"></i><div><strong>Relocations</strong> — bento moved to another shelf / position.</div></li>
+            </ul>
+            <div class="callout compact">
+              <i data-lucide="video-off"></i>
+              <p>No camera or computer-vision integration in this frontend. That module is handled separately.</p>
+            </div>
+          </article>
+        </div>
+
+        <div id="interactionsLoading" class="loading-row hidden"><span class="spinner"></span> Loading interactions…</div>
+        <div id="interactionsError" class="alert alert-error hidden"></div>
+        <div id="interactionsEmpty" class="empty-state hidden">
+          <div class="empty-illust"><i data-lucide="users"></i></div>
+          <h3>No interactions recorded</h3>
+          <p>Record a manual interaction to start building behavioural history.</p>
+        </div>
+
+        <div class="table-wrap card">
+          <div class="table-scroll">
+            <table class="data-table" id="interactionsTable">
+              <thead>
+                <tr>
+                  <th>Bento</th>
+                  <th>Date</th>
+                  <th>Pickups</th>
+                  <th>Returns</th>
+                  <th>Relocations</th>
+                  <th>Engagement</th>
+                </tr>
+              </thead>
+              <tbody id="interactionsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-foot"><span id="interactionsCount">0 records</span></div>
+        </div>
+      </section>
+
+      <!-- ==================== PREDICTIONS ==================== -->
+      <section id="view-predictions" class="view" aria-label="Demand Predictions">
+        <article class="card hero-card">
+          <div class="hero-main">
+            <div class="hero-icon"><i data-lucide="sparkles"></i></div>
+            <div>
+              <h2 class="hero-title">Demand Forecasting</h2>
+              <p class="hero-desc">Generate tomorrow’s demand forecast. The backend computes the prediction — this frontend only sends the request and visualizes the result.</p>
+              <div class="hero-meta">
+                <span class="hero-date" id="predictionTomorrowLabel">Tomorrow: —</span>
+                <span class="hero-hint">POST /api/predictions/generate · { predictionDate: YYYY-MM-DD }</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button id="predictBtn" class="btn btn-primary btn-lg"><i data-lucide="wand-2"></i> Predict Tomorrow’s Demand</button>
+            <p class="hero-note">Prevents duplicate submissions while a request is in flight.</p>
+          </div>
+        </article>
+
+        <div id="predictionLoading" class="loading-row hidden"><span class="spinner"></span> Generating forecast… contacting prediction engine.</div>
+        <div id="predictionError" class="alert alert-error hidden"></div>
+
+        <!-- Latest Prediction Result -->
+        <div id="predictionResult" class="hidden">
+          <div class="prediction-summary-grid">
+            <div class="pred-kpi"><span class="pred-kpi-label">Prediction Date</span><span class="pred-kpi-value" id="predDate">—</span></div>
+            <div class="pred-kpi"><span class="pred-kpi-label">Total Predicted Demand</span><span class="pred-kpi-value" id="predTotalDemand">—</span></div>
+            <div class="pred-kpi"><span class="pred-kpi-label">Recommended Production</span><span class="pred-kpi-value" id="predTotalProduction">—</span></div>
+            <div class="pred-kpi"><span class="pred-kpi-label">Estimated Waste</span><span class="pred-kpi-value" id="predTotalWaste">—</span></div>
+          </div>
+
+          <div class="table-wrap card">
+            <div class="card-head">
+              <h3 class="card-title">Per-Bento Forecast</h3>
+              <span class="card-kicker">latest prediction</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Bento</th>
+                    <th>Predicted Demand</th>
+                    <th>Recommended Production</th>
+                    <th>Estimated Waste</th>
+                    <th>Overproduction</th>
+                  </tr>
+                </thead>
+                <tbody id="predictionResultBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <article class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Forecast Comparison</h3>
+                <p class="card-desc">Predicted demand vs recommended production vs estimated waste — per bento.</p>
+              </div>
+            </div>
+            <div class="chart-wrap chart-wrap--lg">
+              <canvas id="predictionChart"></canvas>
+            </div>
+          </article>
+        </div>
+
+        <div id="predictionEmpty" class="empty-state">
+          <div class="empty-illust"><i data-lucide="trending-up"></i></div>
+          <h3>No prediction yet</h3>
+          <p>Click “Predict Tomorrow’s Demand” to generate a forecast. Results from <code>/api/predictions/latest</code> appear here.</p>
+        </div>
+
+        <!-- History -->
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Prediction History</h3>
+              <p class="card-desc">All previous forecasts from <code>GET /api/predictions</code>.</p>
+            </div>
+            <button id="reloadPredictionsBtn" class="btn btn-ghost btn-sm"><i data-lucide="refresh-cw"></i> Reload</button>
+          </div>
+          <div id="predictionHistoryLoading" class="loading-row hidden"><span class="spinner"></span> Loading history…</div>
+          <div id="predictionHistoryError" class="alert alert-error hidden"></div>
+          <div id="predictionHistoryEmpty" class="empty-state hidden">
+            <div class="empty-illust"><i data-lucide="history"></i></div>
+            <h3>No prediction history</h3>
+            <p>Previous predictions will appear here once you generate your first forecast.</p>
+          </div>
+          <div id="predictionHistoryList" class="history-list"></div>
+        </article>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <span>BentoFlow — Supermarket Bento Demand Prediction System</span>
+      <span>Reduce waste · Optimize production · Fresh every day</span>
+    </footer>
+  </div>
+
+  <!-- Bento Modal -->
+  <div id="bentoModal" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="bentoModalTitle">
+    <div class="modal-backdrop" data-close="bentoModal"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="bentoModalTitle" class="modal-title">Add Bento</h3>
+        <button class="icon-btn" data-close="bentoModal" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="bentoForm" novalidate>
+        <div class="form-grid">
+          <label class="field field-span-2">
+            <span class="field-label">Name <em>*</em></span>
+            <input id="bentoName" type="text" maxlength="120" placeholder="e.g. Chicken Bento" required />
+            <span class="field-error" id="bentoNameError"></span>
+          </label>
+          <label class="field field-span-2">
+            <span class="field-label">Description</span>
+            <textarea id="bentoDescription" rows="3" maxlength="500" placeholder="Grilled chicken with rice and seasonal vegetables"></textarea>
+            <span class="field-error" id="bentoDescriptionError"></span>
+          </label>
+          <label class="field">
+            <span class="field-label">Price (¥) <em>*</em></span>
+            <input id="bentoPrice" type="number" min="0" step="1" placeholder="650" required />
+            <span class="field-error" id="bentoPriceError"></span>
+          </label>
+          <label class="field">
+            <span class="field-label">Category <em>*</em></span>
+            <input id="bentoCategory" type="text" maxlength="80" placeholder="e.g. Chicken" list="categoryList" required />
+            <datalist id="categoryList">
+              <option value="Chicken"></option>
+              <option value="Fish"></option>
+              <option value="Beef"></option>
+              <option value="Vegetarian"></option>
+              <option value="Seasonal"></option>
+              <option value="Premium"></option>
+            </datalist>
+            <span class="field-error" id="bentoCategoryError"></span>
+          </label>
+          <label class="field field-span-2">
+            <span class="field-label">Status</span>
+            <label class="checkbox-row">
+              <input id="bentoActive" type="checkbox" checked />
+              <span>Active — available for sale and predictions</span>
+            </label>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" id="bentoSubmitBtn" class="btn btn-primary"><i data-lucide="save"></i> <span id="bentoSubmitLabel">Create Bento</span></button>
+          <button type="button" class="btn btn-ghost" data-close="bentoModal">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div id="confirmDialog" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-backdrop" data-close="confirmDialog"></div>
+    <div class="modal-panel modal-sm">
+      <div class="modal-head">
+        <h3 id="confirmTitle" class="modal-title">Confirm action</h3>
+        <button class="icon-btn" data-close="confirmDialog" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <p id="confirmMessage" class="confirm-message">Are you sure?</p>
+      <div class="form-actions">
+        <button id="confirmYesBtn" class="btn btn-danger">Yes, continue</button>
+        <button class="btn btn-ghost" data-close="confirmDialog">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
