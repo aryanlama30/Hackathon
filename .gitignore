@@ -35,3 +35,9 @@ build/
 .env.*
 !.env.example
 
+### H2 database files ###
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+
