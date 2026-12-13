@@ -235,7 +235,7 @@ async function main() {
     refreshDashboard();
   });
 
-  console.log('[app] BentoFlow initialized. API base:', API.baseUrl(), 'demoMode:', API.isDemoMode());
+  console.log('[app] AMARI initialized. API base:', API.baseUrl(), 'demoMode:', API.isDemoMode());
 }
 
 document.addEventListener('DOMContentLoaded', main);
