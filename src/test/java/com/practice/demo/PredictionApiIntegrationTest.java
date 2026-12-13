@@ -74,29 +74,51 @@ class PredictionApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(jsonPath("$.predictions[0].bentoId").isNumber())
                 .andExpect(jsonPath("$.predictions[0].bentoName").isString())
                 .andExpect(jsonPath("$.predictions[0].predictedDemand").isNumber())
+                .andExpect(jsonPath("$.predictions[0].predictedDemandMin").isNumber())
+                .andExpect(jsonPath("$.predictions[0].predictedDemandMax").isNumber())
+                .andExpect(jsonPath("$.predictions[0].confidence").isString())
+                .andExpect(jsonPath("$.predictions[0].explanation").isString())
                 .andExpect(jsonPath("$.predictions[0].recommendedProduction").isNumber())
                 .andExpect(jsonPath("$.predictions[0].estimatedWaste").isNumber())
                 .andReturn();
 
         String json = result.getResponse().getContentAsString();
         List<Integer> predicted = JsonPath.read(json, "$.predictions[*].predictedDemand");
+        List<Integer> predictedMin = JsonPath.read(json, "$.predictions[*].predictedDemandMin");
+        List<Integer> predictedMax = JsonPath.read(json, "$.predictions[*].predictedDemandMax");
+        List<String> confidence = JsonPath.read(json, "$.predictions[*].confidence");
+        List<String> explanation = JsonPath.read(json, "$.predictions[*].explanation");
         List<Integer> recommended = JsonPath.read(json, "$.predictions[*].recommendedProduction");
         List<Integer> waste = JsonPath.read(json, "$.predictions[*].estimatedWaste");
 
         for (int i = 0; i < predicted.size(); i++) {
             assertThat(predicted.get(i)).isGreaterThan(0);
+            // demand range envelopes the midpoint estimate and is non-trivial
+            assertThat(predictedMin.get(i)).isLessThanOrEqualTo(predicted.get(i));
+            assertThat(predictedMax.get(i)).isGreaterThanOrEqualTo(predicted.get(i));
+            assertThat(predictedMax.get(i)).isGreaterThan(predictedMin.get(i));
+            assertThat(confidence.get(i)).isIn("LOW", "MEDIUM", "HIGH");
+            assertThat(explanation.get(i)).isNotBlank();
             assertThat(recommended.get(i)).isGreaterThanOrEqualTo(predicted.get(i));
             assertThat(waste.get(i)).isEqualTo(recommended.get(i) - predicted.get(i));
         }
 
         mockMvc.perform(get("/api/predictions"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)));
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].predictedDemandMin").isNumber())
+                .andExpect(jsonPath("$[0].predictedDemandMax").isNumber())
+                .andExpect(jsonPath("$[0].confidence").isString())
+                .andExpect(jsonPath("$[0].explanation").isString());
 
         mockMvc.perform(get("/api/predictions/latest"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.predictionDate").value(predictionDate.toString()))
-                .andExpect(jsonPath("$.predictions", hasSize(2)));
+                .andExpect(jsonPath("$.predictions", hasSize(2)))
+                .andExpect(jsonPath("$.predictions[0].predictedDemandMin").isNumber())
+                .andExpect(jsonPath("$.predictions[0].predictedDemandMax").isNumber())
+                .andExpect(jsonPath("$.predictions[0].confidence").isString())
+                .andExpect(jsonPath("$.predictions[0].explanation").isString());
     }
 
     @Test

@@ -42,8 +42,6 @@ export function initBentos() {
     els[k].addEventListener('blur', () => validateField(k));
     els[k].addEventListener('input', () => clearFieldError(k));
   });
-
-  document.addEventListener('demoModeChanged', () => loadBentos());
 }
 
 export async function loadBentos() {
@@ -59,18 +57,10 @@ export async function loadBentos() {
     refreshDashboard();
   } catch (err) {
     console.warn('[bentos] load failed', err);
-    if (API.isDemoMode()) {
-      allBentos = [...API.DEMO_BENTOS];
-      State.bentos = allBentos;
-      populateCategoryFilter();
-      renderTable();
-      showError(`Backend unavailable — showing <strong>demo data</strong> (clearly labeled). Enable demo mode to keep this fallback.`, true);
-    } else {
-      allBentos = [];
-      State.bentos = [];
-      renderTable();
-      showError(`${escapeHtml(err.message || 'Failed to load bentos.')} <br><span style="opacity:.85">If the backend is not running, enable <strong>Demo Mode</strong> in the sidebar to preview with sample data.</span>`);
-    }
+    allBentos = [];
+    State.bentos = [];
+    renderTable();
+    showError(escapeHtml(err.message || 'Failed to load bentos.'));
   } finally {
     showLoading(false);
   }

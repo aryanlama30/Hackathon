@@ -22,7 +22,6 @@ const pageSubtitle = document.getElementById('pageSubtitle');
 const currentDateText = document.getElementById('currentDateText');
 const apiDot = document.getElementById('apiDot');
 const apiStatusText = document.getElementById('apiStatusText');
-const demoToggle = document.getElementById('demoModeToggle');
 const sidebar = document.getElementById('sidebar');
 const sidebarOverlay = document.getElementById('sidebarOverlay');
 const sidebarToggle = document.getElementById('sidebarToggle');
@@ -133,13 +132,12 @@ async function updateApiStatus() {
   State.backendOk = res.ok;
   if (res.ok) {
     apiDot.classList.add('ok');
-    apiStatusText.textContent = API.isDemoMode() ? 'Backend online · Demo mode on' : 'Backend online';
-    if (API.isDemoMode()) apiDot.classList.add('demo');
+    apiStatusText.textContent = 'Backend online';
   } else {
     apiDot.classList.add('off');
-    apiStatusText.textContent = API.isDemoMode() ? 'Backend offline · Demo mode on' : 'Backend offline';
+    apiStatusText.textContent = 'Backend offline — start the Spring Boot app and refresh';
   }
-  console.log('[app] backend check:', res, 'demoMode:', API.isDemoMode());
+  console.log('[app] backend check:', res);
 }
 
 // ---------- Data Loading (orchestrator) ----------
@@ -172,19 +170,6 @@ function bindEvents() {
   sidebarToggle.addEventListener('click', openSidebar);
   sidebarClose.addEventListener('click', closeSidebar);
   sidebarOverlay.addEventListener('click', closeSidebar);
-
-  // demo toggle
-  demoToggle.checked = API.isDemoMode();
-  demoToggle.addEventListener('change', () => {
-    API.setDemoMode(demoToggle.checked);
-    updateApiStatus();
-    toast(demoToggle.checked ? 'Demo mode enabled — sample data will be used where backend is unavailable.' : 'Demo mode disabled — live backend only.', 'info');
-    // reload visible data so callers can decide to show demo fallback
-    refreshAll();
-  });
-  document.addEventListener('demoModeChanged', () => {
-    updateApiStatus();
-  });
 
   // modals: data-close
   document.querySelectorAll('[data-close]').forEach(btn => {
@@ -235,7 +220,7 @@ async function main() {
     refreshDashboard();
   });
 
-  console.log('[app] AMARI initialized. API base:', API.baseUrl(), 'demoMode:', API.isDemoMode());
+  console.log('[app] AMARI initialized. API base:', API.baseUrl());
 }
 
 document.addEventListener('DOMContentLoaded', main);

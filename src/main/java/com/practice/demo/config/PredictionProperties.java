@@ -3,25 +3,27 @@ package com.practice.demo.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+/**
+ * Tuning parameters for the rule-based demand forecasting algorithm.
+ */
 @Component
 @ConfigurationProperties(prefix = "bento.prediction")
 public class PredictionProperties {
 
-    private double safetyBufferPercent = 10.0;
+    /** How many days of history, counting back from the prediction date, are considered. */
     private int historyWindowDays = 28;
+
+    /** Size of the short-term window (most recent available days). */
     private int recentWindowDays = 7;
-    private int trendWindowDays = 7;
+
+    /** Size of the medium-term window (most recent available days). */
+    private int mediumWindowDays = 14;
+
+    /** Minimum number of same-weekday samples required to use the weekday component. */
     private int dayOfWeekMinSamples = 2;
+
+    /** Lookback window for customer interaction signals (pickups/returns/relocations). */
     private int interactionLookbackDays = 7;
-    private double interactionWeight = 0.2;
-
-    public double getSafetyBufferPercent() {
-        return safetyBufferPercent;
-    }
-
-    public void setSafetyBufferPercent(double safetyBufferPercent) {
-        this.safetyBufferPercent = safetyBufferPercent;
-    }
 
     public int getHistoryWindowDays() {
         return historyWindowDays;
@@ -39,12 +41,12 @@ public class PredictionProperties {
         this.recentWindowDays = recentWindowDays;
     }
 
-    public int getTrendWindowDays() {
-        return trendWindowDays;
+    public int getMediumWindowDays() {
+        return mediumWindowDays;
     }
 
-    public void setTrendWindowDays(int trendWindowDays) {
-        this.trendWindowDays = trendWindowDays;
+    public void setMediumWindowDays(int mediumWindowDays) {
+        this.mediumWindowDays = mediumWindowDays;
     }
 
     public int getDayOfWeekMinSamples() {
@@ -61,13 +63,5 @@ public class PredictionProperties {
 
     public void setInteractionLookbackDays(int interactionLookbackDays) {
         this.interactionLookbackDays = interactionLookbackDays;
-    }
-
-    public double getInteractionWeight() {
-        return interactionWeight;
-    }
-
-    public void setInteractionWeight(double interactionWeight) {
-        this.interactionWeight = interactionWeight;
     }
 }

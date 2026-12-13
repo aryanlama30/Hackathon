@@ -14,5 +14,7 @@ public interface CustomerInteractionRepository extends JpaRepository<CustomerInt
 
     List<CustomerInteraction> findByBentoIdAndDateBetweenOrderByDateAsc(Long bentoId, LocalDate from, LocalDate to);
 
+    boolean existsByBentoIdAndDate(Long bentoId, LocalDate date);
+
     void deleteByBentoId(Long bentoId);
 }

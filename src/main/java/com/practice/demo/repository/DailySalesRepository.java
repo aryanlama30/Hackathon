@@ -16,5 +16,7 @@ public interface DailySalesRepository extends JpaRepository<DailySales, Long> {
 
     List<DailySales> findByDateBetweenOrderByDateAsc(LocalDate from, LocalDate to);
 
+    boolean existsByBentoIdAndDate(Long bentoId, LocalDate date);
+
     void deleteByBentoId(Long bentoId);
 }

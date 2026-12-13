@@ -50,7 +50,6 @@ export function initSales() {
   });
   els.filterBtn.addEventListener('click', () => loadSales({ date: els.dateFilter.value || undefined }));
   els.clearFilterBtn.addEventListener('click', () => { els.dateFilter.value=''; loadSales(); });
-  document.addEventListener('demoModeChanged', () => loadSales( currentFilter() ));
 }
 
 function currentFilter() {
@@ -70,23 +69,12 @@ export async function loadSales(params) {
     refreshDashboard();
   } catch (err) {
     console.warn('[sales] load failed', err);
-    if (API.isDemoMode()) {
-      let demo = [...API.DEMO_SALES];
-      if (filter.date) demo = demo.filter(s => s.date === filter.date);
-      allSales = demo;
-      State.sales = allSales;
-      renderSales(true);
-      els.error.innerHTML = `Backend unavailable — showing <strong>demo data</strong>. Disable demo mode to hide this fallback.`;
-      els.error.className = 'alert alert-info';
-      els.error.classList.remove('hidden');
-    } else {
-      allSales = [];
-      State.sales = [];
-      renderSales();
-      els.error.textContent = (err.message || 'Failed to load sales.') + ' Enable Demo Mode to preview with sample data.';
-      els.error.className = 'alert alert-error';
-      els.error.classList.remove('hidden');
-    }
+    allSales = [];
+    State.sales = [];
+    renderSales();
+    els.error.textContent = err.message || 'Failed to load sales.';
+    els.error.className = 'alert alert-error';
+    els.error.classList.remove('hidden');
   } finally {
     els.loading.classList.add('hidden');
   }
@@ -97,7 +85,7 @@ function bentoName(bentoId) {
   return b ? b.name : `#${bentoId}`;
 }
 
-function renderSales(isDemoFallback=false) {
+function renderSales() {
   // insights
   const today = API.todayISO();
   const todays = allSales.filter(s => s.date === today);
@@ -112,7 +100,7 @@ function renderSales(isDemoFallback=false) {
   els.insightCount.textContent = String(allSales.length);
   els.insightWastePct.textContent = wastePct==null ? '—' : wastePct.toFixed(1)+'%';
 
-  els.count.textContent = `${allSales.length} record(s)${isDemoFallback ? ' · demo data' : ''}`;
+  els.count.textContent = `${allSales.length} record(s)`;
   if (!allSales.length) {
     els.empty.classList.remove('hidden');
     els.tableBody.innerHTML = '';

@@ -1,7 +1,7 @@
-/* api.js — Centralized API layer + Demo Mode
- * Base: http://localhost:8080
+/* api.js — Centralized API layer
+ * Base: http://localhost:8080 (same-origin when served by Spring Boot)
  * Contract: camelCase, YYYY-MM-DD, application/json
- * Never silently replace failed real requests with mock data.
+ * Real backend data only — no sample-data fallbacks.
  */
 
 export const API_BASE = ''; // same-origin (Spring Boot serves static); fallback to '' so http://localhost:8080 works in both dev/prod
@@ -16,77 +16,6 @@ function getBaseUrl() {
   return 'http://localhost:8080';
 }
 export function baseUrl() { return getBaseUrl(); }
-
-// ---------- Demo Mode ----------
-const DEMO_KEY = 'bentoflow_demo_mode';
-let _demoMode = (() => {
-  try { return localStorage.getItem(DEMO_KEY) === '1'; } catch { return false; }
-})();
-
-export function isDemoMode() { return _demoMode; }
-export function setDemoMode(on) {
-  _demoMode = !!on;
-  try { localStorage.setItem(DEMO_KEY, _demoMode ? '1' : '0'); } catch {}
-  document.dispatchEvent(new CustomEvent('demoModeChanged', { detail: { enabled: _demoMode }}));
-}
-
-// ---------- Demo / Sample Data (clearly labeled, never auto-substituted) ----------
-export const DEMO_BENTOS = [
-  { id: 1, name: 'Chicken Teriyaki Bento', description: 'Grilled chicken glazed with teriyaki, rice & pickles', price: 680, category: 'Chicken', active: true },
-  { id: 2, name: 'Salmon Shio Bento', description: 'Salt-grilled salmon with seasonal vegetables', price: 820, category: 'Fish', active: true },
-  { id: 3, name: 'Beef Sukiyaki Bento', description: 'Tender beef, tofu and vegetables in sweet broth', price: 890, category: 'Beef', active: true },
-  { id: 4, name: 'Veggie Tempura Bento', description: 'Crispy tempura vegetables with dipping sauce', price: 620, category: 'Vegetarian', active: true },
-  { id: 5, name: 'Pork Katsu Bento', description: 'Crispy pork cutlet with cabbage and miso', price: 750, category: 'Pork', active: true },
-  { id: 6, name: 'Seasonal Sakura Bento', description: 'Limited spring edition with sakura rice', price: 950, category: 'Seasonal', active: false },
-];
-
-function daysAgo(n) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0,10);
-}
-
-export const DEMO_SALES = (() => {
-  const out = [];
-  let id = 1;
-  // 7 days, multiple bentos per day
-  for (let ago = 6; ago >= 0; ago--) {
-    const date = daysAgo(ago);
-    for (const b of DEMO_BENTOS.slice(0,4)) {
-      const produced = 40 + Math.floor(Math.random()*30) + (ago % 2 ? 5 : 0);
-      const sold = Math.floor(produced * (0.72 + Math.random()*0.22));
-      const wasted = Math.max(0, produced - sold - Math.floor(Math.random()*3));
-      out.push({ id: id++, bentoId: b.id, date, quantityProduced: produced, quantitySold: sold, quantityWasted: wasted, discountApplied: ago===0 && Math.random()>.6 ? 10 : 0 });
-    }
-  }
-  return out;
-})();
-
-export const DEMO_INTERACTIONS = (() => {
-  const out = [];
-  let id = 1;
-  for (let ago = 6; ago >=0; ago--) {
-    const date = daysAgo(ago);
-    for (const b of DEMO_BENTOS.slice(0,3)) {
-      out.push({ id: id++, bentoId: b.id, date, pickups: 12 + Math.floor(Math.random()*22), returns: 2 + Math.floor(Math.random()*8), relocations: Math.floor(Math.random()*5) });
-    }
-  }
-  return out;
-})();
-
-export function demoPredictionsFor(dateStr) {
-  const preds = DEMO_BENTOS.filter(b=>b.active).map(b => {
-    const base = 30 + Math.floor(Math.random()*30);
-    const prod = base + Math.floor(Math.random()*6);
-    return { bentoId: b.id, bentoName: b.name, predictedDemand: base, recommendedProduction: prod, estimatedWaste: Math.max(0, prod - base) };
-  });
-  return { predictionDate: dateStr, predictions: preds };
-}
-
-export const DEMO_PREDICTION_HISTORY = [
-  { predictionDate: daysAgo(1), predictions: DEMO_BENTOS.filter(b=>b.active).map(b => ({ bentoId: b.id, bentoName: b.name, predictedDemand: 32 + Math.floor(Math.random()*18), recommendedProduction: 36 + Math.floor(Math.random()*10), estimatedWaste: 2+Math.floor(Math.random()*4)}))},
-  { predictionDate: daysAgo(2), predictions: DEMO_BENTOS.filter(b=>b.active).map(b => ({ bentoId: b.id, bentoName: b.name, predictedDemand: 28 + Math.floor(Math.random()*20), recommendedProduction: 33 + Math.floor(Math.random()*10), estimatedWaste: 1+Math.floor(Math.random()*5)}))},
-];
 
 // ---------- Helpers ----------
 export function tomorrowISO() {

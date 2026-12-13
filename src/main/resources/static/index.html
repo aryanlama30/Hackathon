@@ -45,16 +45,6 @@
     </nav>
 
     <div class="sidebar-footer">
-      <div class="demo-toggle-wrap">
-        <div class="demo-toggle-head">
-          <span class="demo-toggle-label"><i data-lucide="flask-conical"></i> Demo Mode</span>
-          <label class="switch" aria-label="Toggle demo mode">
-            <input id="demoModeToggle" type="checkbox" />
-            <span class="switch-track"></span>
-          </label>
-        </div>
-        <p class="demo-toggle-hint">Use sample data when backend endpoints are unavailable. Real API data is never silently replaced.</p>
-      </div>
       <div class="sidebar-meta">
         <div class="api-status" id="apiStatus" role="status" aria-live="polite">
           <span class="api-dot" id="apiDot"></span>
@@ -194,8 +184,8 @@
         <article class="card chart-card">
           <div class="card-head">
             <div>
-              <h3 class="card-title">Predicted Demand by Bento Type</h3>
-              <p class="card-desc">Uses the latest prediction response. Demo data shown when backend is unavailable and demo mode is on.</p>
+              <h3 class="card-title">Predicted Demand Range by Bento Type</h3>
+              <p class="card-desc">Uses the latest prediction response — bars show the predicted minimum to maximum demand.</p>
             </div>
             <span class="card-kicker"><i data-lucide="trending-up"></i> forecast</span>
           </div>
@@ -359,7 +349,7 @@
         <div id="salesEmpty" class="empty-state hidden">
           <div class="empty-illust"><i data-lucide="receipt"></i></div>
           <h3>No sales records yet</h3>
-          <p>Use the form above to record your first sale. In demo mode, sample data is shown instead.</p>
+          <p>Use the form above to record your first sale.</p>
         </div>
 
         <div class="table-wrap card">
@@ -507,9 +497,9 @@
         <div id="predictionResult" class="hidden">
           <div class="prediction-summary-grid">
             <div class="pred-kpi"><span class="pred-kpi-label">Prediction Date</span><span class="pred-kpi-value" id="predDate">—</span></div>
-            <div class="pred-kpi"><span class="pred-kpi-label">Total Predicted Demand</span><span class="pred-kpi-value" id="predTotalDemand">—</span></div>
-            <div class="pred-kpi"><span class="pred-kpi-label">Recommended Production</span><span class="pred-kpi-value" id="predTotalProduction">—</span></div>
-            <div class="pred-kpi"><span class="pred-kpi-label">Estimated Waste</span><span class="pred-kpi-value" id="predTotalWaste">—</span></div>
+            <div class="pred-kpi"><span class="pred-kpi-label">Total Predicted Demand (min – max)</span><span class="pred-kpi-value" id="predTotalRange">—</span></div>
+            <div class="pred-kpi"><span class="pred-kpi-label">Bentos Forecasted</span><span class="pred-kpi-value" id="predBentoCount">—</span></div>
+            <div class="pred-kpi"><span class="pred-kpi-label">Confidence Breakdown</span><span class="pred-kpi-value" id="predConfidenceSummary">—</span></div>
           </div>
 
           <div class="table-wrap card">
@@ -522,10 +512,9 @@
                 <thead>
                   <tr>
                     <th>Bento</th>
-                    <th>Predicted Demand</th>
-                    <th>Recommended Production</th>
-                    <th>Estimated Waste</th>
-                    <th>Overproduction</th>
+                    <th>Predicted Demand Range</th>
+                    <th>Confidence</th>
+                    <th>Explanation</th>
                   </tr>
                 </thead>
                 <tbody id="predictionResultBody"></tbody>
@@ -536,8 +525,13 @@
           <article class="card chart-card">
             <div class="card-head">
               <div>
-                <h3 class="card-title">Forecast Comparison</h3>
-                <p class="card-desc">Predicted demand vs recommended production vs estimated waste — per bento.</p>
+                <h3 class="card-title">Forecast Demand Ranges</h3>
+                <p class="card-desc">Bars span from predicted minimum to predicted maximum demand — colours mark the confidence level.</p>
+              </div>
+              <div class="range-legend">
+                <span class="conf-pill conf-high">HIGH</span>
+                <span class="conf-pill conf-medium">MEDIUM</span>
+                <span class="conf-pill conf-low">LOW</span>
               </div>
             </div>
             <div class="chart-wrap chart-wrap--lg">

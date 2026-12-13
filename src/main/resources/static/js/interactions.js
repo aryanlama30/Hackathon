@@ -37,7 +37,6 @@ export function initInteractions() {
     input.addEventListener('input', () => clearFieldError(k));
     input.addEventListener('change', () => clearFieldError(k));
   });
-  document.addEventListener('demoModeChanged', () => loadInteractions());
 }
 
 export async function loadInteractions() {
@@ -51,21 +50,12 @@ export async function loadInteractions() {
     renderInteractions();
   } catch (err) {
     console.warn('[interactions] load failed', err);
-    if (API.isDemoMode()) {
-      allInteractions = [...API.DEMO_INTERACTIONS];
-      State.interactions = allInteractions;
-      renderInteractions(true);
-      els.error.innerHTML = `Backend unavailable — showing <strong>demo data</strong>.`;
-      els.error.className = 'alert alert-info';
-      els.error.classList.remove('hidden');
-    } else {
-      allInteractions = [];
-      State.interactions = [];
-      renderInteractions();
-      els.error.textContent = (err.message || 'Failed to load interactions.') + ' Enable Demo Mode to preview with sample data.';
-      els.error.className = 'alert alert-error';
-      els.error.classList.remove('hidden');
-    }
+    allInteractions = [];
+    State.interactions = [];
+    renderInteractions();
+    els.error.textContent = err.message || 'Failed to load interactions.';
+    els.error.className = 'alert alert-error';
+    els.error.classList.remove('hidden');
   } finally {
     els.loading.classList.add('hidden');
   }
@@ -76,8 +66,8 @@ function bentoName(id) {
   return b ? b.name : `#${id}`;
 }
 
-function renderInteractions(isDemo=false) {
-  els.count.textContent = `${allInteractions.length} record(s)${isDemo ? ' · demo data' : ''}`;
+function renderInteractions() {
+  els.count.textContent = `${allInteractions.length} record(s)`;
   if (!allInteractions.length) {
     els.empty.classList.remove('hidden');
     els.tableBody.innerHTML = '';

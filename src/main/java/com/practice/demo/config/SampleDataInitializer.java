@@ -25,6 +25,9 @@ import java.util.Random;
  * This data is generated locally with a fixed random seed and is NOT real
  * supermarket data. Seeding only happens when the database has no bentos, so
  * restarting the application never creates duplicates.
+ * <p>
+ * Disabled by default (bento.demo-data.enabled=false): real data is imported
+ * from the CSV exports by {@link CsvDataImporter} instead.
  */
 @Component
 @ConditionalOnProperty(name = "bento.demo-data.enabled", havingValue = "true", matchIfMissing = true)

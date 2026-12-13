@@ -66,7 +66,7 @@ function renderStatCards() {
   const bentos = State.bentos || [];
   const activeTypes = bentos.filter(b => b.active !== false).length;
 
-  // Active types — always from real bentos (no demo injection unless demo mode and no data)
+  // Active types — always from real bentos
   els.activeTypes.textContent = bentos.length ? String(activeTypes) : '—';
   els.activeTypesMeta.textContent = bentos.length ? `${bentos.length} total · ${bentos.length - activeTypes} inactive` : 'No bento data';
 
@@ -101,11 +101,12 @@ function renderStatCards() {
     else { badge.textContent = 'low waste'; badge.style.background = '#ecfdf5'; badge.style.color = '#065f46'; }
   }
 
-  // Predicted — from latest prediction
+  // Predicted — from latest prediction (demand range)
   const lp = State.latestPrediction;
   if (lp && lp.predictions && lp.predictions.length) {
-    const total = lp.predictions.reduce((a, p) => a + Number(p.predictedDemand || 0), 0);
-    els.predicted.textContent = String(total);
+    const totalMin = lp.predictions.reduce((a, p) => a + Number(p.predictedDemandMin ?? p.predictedDemand ?? 0), 0);
+    const totalMax = lp.predictions.reduce((a, p) => a + Number(p.predictedDemandMax ?? p.predictedDemand ?? 0), 0);
+    els.predicted.textContent = `${totalMin} – ${totalMax}`;
     els.predictedMeta.textContent = `${lp.predictionDate} · ${lp.predictions.length} bento types`;
   } else {
     els.predicted.textContent = '—';
@@ -206,15 +207,7 @@ function renderPredictedChart() {
   const lp = State.latestPrediction;
   const canvas = document.getElementById('predictedDemandChart');
 
-  // If no prediction and not demo: show empty
   if (!lp || !lp.predictions || !lp.predictions.length) {
-    // allow demo fallback on dashboard only if demo mode enabled
-    if (API.isDemoMode()) {
-      const demo = API.demoPredictionsFor(API.tomorrowISO());
-      State._demoPredicted = demo;
-      drawPredicted(canvas, demo.predictions);
-      return;
-    }
     els.predictedEmpty.classList.remove('hidden');
     canvas.style.display = 'none';
     if (predictedChart) { predictedChart.destroy(); predictedChart = null; }
@@ -225,12 +218,21 @@ function renderPredictedChart() {
   drawPredicted(canvas, lp.predictions);
 }
 
+const CONFIDENCE_COLORS = {
+  HIGH: { bg: 'rgba(26,122,76,0.92)', border: '#1a7a4c' },
+  MEDIUM: { bg: 'rgba(217,119,6,0.92)', border: '#d97706' },
+  LOW: { bg: 'rgba(220,38,38,0.92)', border: '#dc2626' },
+};
+
 function drawPredicted(canvas, predictions) {
   if (predictedChart) predictedChart.destroy();
   const labels = predictions.map(p => p.bentoName);
-  const demand = predictions.map(p => p.predictedDemand);
-  const production = predictions.map(p => p.recommendedProduction);
-  const waste = predictions.map(p => p.estimatedWaste);
+  const ranges = predictions.map(p => [
+    Number(p.predictedDemandMin ?? p.predictedDemand ?? 0),
+    Number(p.predictedDemandMax ?? p.predictedDemand ?? 0),
+  ]);
+  const bgColors = predictions.map(p => (CONFIDENCE_COLORS[(p.confidence || '').toUpperCase()] || CONFIDENCE_COLORS.LOW).bg);
+  const borderColors = predictions.map(p => (CONFIDENCE_COLORS[(p.confidence || '').toUpperCase()] || CONFIDENCE_COLORS.LOW).border);
 
   // truncate long labels for x-axis
   const shortLabels = labels.map(n => n.length > 18 ? n.slice(0,17) + '…' : n);
@@ -240,20 +242,26 @@ function drawPredicted(canvas, predictions) {
     data: {
       labels: shortLabels,
       datasets: [
-        { label: 'Predicted demand', data: demand, backgroundColor: 'rgba(26,122,76,0.92)', borderColor: '#1a7a4c', borderWidth: 1, borderRadius: 8, barPercentage: 0.7 },
-        { label: 'Recommended production', data: production, backgroundColor: 'rgba(15,118,110,0.85)', borderColor: '#0f766e', borderWidth: 1, borderRadius: 8, barPercentage: 0.7 },
-        { label: 'Estimated waste', data: waste, backgroundColor: 'rgba(217,119,6,0.85)', borderColor: '#d97706', borderWidth: 1, borderRadius: 8, barPercentage: 0.7 },
+        { label: 'Predicted demand range', data: ranges, backgroundColor: bgColors, borderColor: borderColors, borderWidth: 1, borderRadius: 8, barPercentage: 0.6 },
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
       interaction: { intersect: false, mode: 'index' },
       plugins: {
-        legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { family: 'Inter', size: 11, weight: '600' }, color: '#4a5a52' } },
+        legend: { display: false },
         tooltip: {
           backgroundColor: '#0d1b12', titleColor: '#fff', bodyColor: '#d7e8dd', borderColor: 'rgba(255,255,255,0.08)', borderWidth: 1,
           padding: 10, cornerRadius: 10, displayColors: true,
-          callbacks: { title: (items) => labels[items[0].dataIndex] }
+          callbacks: {
+            title: (items) => labels[items[0].dataIndex],
+            label: (item) => {
+              const p = predictions[item.dataIndex];
+              const min = Number(p.predictedDemandMin ?? p.predictedDemand ?? 0);
+              const max = Number(p.predictedDemandMax ?? p.predictedDemand ?? 0);
+              return `Predicted: ${min} – ${max} units · ${(p.confidence || 'LOW').toUpperCase()}`;
+            },
+          }
         }
       },
       scales: {
@@ -293,5 +301,4 @@ export function initDashboard() {
   window.addEventListener('resize', () => {
     // Chart.js handles resize, but re-render if canvas hidden→visible transitions needed
   });
-  document.addEventListener('demoModeChanged', refreshDashboard);
 }
